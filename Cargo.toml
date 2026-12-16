@@ -1,0 +1,8 @@
+[package]
+name = "echo-leanxmss"
+version = "0.1.0"
+edition = "2024"
+keywords = ["cryptography", "post-quantum", "leanxmss", "ethereum", "ethereum-consensus"]
+
+[dependencies]
+sha3 = { version = "0.11", default-features = false }
