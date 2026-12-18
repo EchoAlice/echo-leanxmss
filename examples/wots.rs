@@ -7,42 +7,48 @@ const NUM_MSG_CHAINS: usize = (HASH_LEN_BYTES * 8) / CHUNK_BITS;
 const NUM_CHECKSUM_CHAINS: usize = 0; // TODO!
 const NUM_CHAINS: usize = NUM_MSG_CHAINS + NUM_CHECKSUM_CHAINS; // V
 
+type Hash = [u8; HASH_LEN_BYTES];
+
 fn main() {
+    let secret_seed = [4u8; 32];
+
     // 1. WOTS+ key generation
-    key_gen();
+    let pubkey = key_gen(secret_seed);
+
+    println!("WOTS+ pubkey: {:?}", pubkey);
 
     // 2. Sign Message
 
     // 3. Verify Message
 }
 
-// TODO: Figure out the right signature here.
-pub fn key_gen() {
-    let secret_seed = [4u8; 32];
+pub fn key_gen(secret_seed: [u8; 32]) -> Hash {
     let mut chain_tips = [[0u8; HASH_LEN_BYTES]; NUM_CHAINS];
 
-    // TODO: Do we have to do special things for the checksum chains?
     for i in 0..NUM_CHAINS {
-        let secret = Keccak256::new()
+        let secret = *Keccak256::new()
             .chain_update(secret_seed)
-            .chain_update(i.to_be_bytes())
+            .chain_update((i as u32).to_be_bytes())
             .finalize()
-            .into();
-        chain_tips[i] = hash_chain(secret, BASE);
+            .first_chunk()
+            .unwrap();
+
+        chain_tips[i] = hash_chain(secret, BASE - 1);
     }
 
-    // TODO: Create digest of chain_tips. Truncate
-    let public_key = "todo!";
-    println!("WOTS pubkey: {}", public_key);
+    hash(chain_tips.as_flattened())
 }
 
-fn hash_chain(secret: [u8; 32], step_count: usize) -> [u8; HASH_LEN_BYTES] {
+fn hash_chain(secret: Hash, step_count: usize) -> Hash {
     let mut value = secret;
 
-    // TODO: Truncate every hash!
     for _ in 0..step_count {
-        value = Keccak256::digest(value).into();
+        value = hash(&value);
     }
 
     value
+}
+
+fn hash(input: &[u8]) -> Hash {
+    *Keccak256::digest(input).first_chunk().unwrap()
 }
