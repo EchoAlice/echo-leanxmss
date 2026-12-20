@@ -2,6 +2,7 @@ use sha3::{Digest, Keccak256};
 
 const HASH_LEN_BYTES: usize = 20; // N
 const BASE: usize = 256; // W
+const CHAIN_STEPS: usize = BASE - 1;
 const CHUNK_BITS: usize = BASE.ilog2() as usize;
 const NUM_MSG_CHAINS: usize = (HASH_LEN_BYTES * 8) / CHUNK_BITS;
 const NUM_CHECKSUM_CHAINS: usize = 0; // TODO!
@@ -9,38 +10,46 @@ const NUM_CHAINS: usize = NUM_MSG_CHAINS + NUM_CHECKSUM_CHAINS; // V
 
 type Hash = [u8; HASH_LEN_BYTES];
 
+#[derive(Debug)]
+pub struct PublicKey(Hash);
+
 pub struct SecretKey {
     seed: [u8; 32],
 }
+
+#[derive(Debug)]
+pub struct Signature([Hash; NUM_CHAINS]);
 
 fn main() {
     let secret_key = SecretKey { seed: [4u8; 32] };
 
     // 1. WOTS+ key generation
-    let pubkey = key_gen(&secret_key);
-    println!("WOTS+ Pubkey Generation: {:?} \n", pubkey);
+    let public_key = key_gen(&secret_key);
+    println!("WOTS+ Pubkey Generation: {:?} \n", public_key);
 
     // 2. Sign Message
     let message = "abc123".as_bytes();
     let signature = sign(secret_key, message);
     println!("Message to sign: {:?} \n", message);
-    println!("Signature: {:?}", signature);
+    println!("{:?} \n", signature);
 
     // 3. Verify Message
+    let result = verify(&public_key, message, &signature);
+    println!("Verification result: {}", result);
 }
 
-pub fn key_gen(secret_key: &SecretKey) -> Hash {
+pub fn key_gen(secret_key: &SecretKey) -> PublicKey {
     let mut chain_tips = [[0u8; HASH_LEN_BYTES]; NUM_CHAINS];
 
     for i in 0..NUM_CHAINS {
         let secret = secret_start(secret_key, i);
-        chain_tips[i] = hash_chain(secret, BASE - 1);
+        chain_tips[i] = hash_chain(secret, CHAIN_STEPS);
     }
 
-    hash(chain_tips.as_flattened())
+    PublicKey(hash(chain_tips.as_flattened()))
 }
 
-pub fn sign(secret_key: SecretKey, message: &[u8]) -> [Hash; NUM_CHAINS] {
+pub fn sign(secret_key: SecretKey, message: &[u8]) -> Signature {
     let mut signature = [[0u8; HASH_LEN_BYTES]; NUM_CHAINS];
     let digest = hash(message);
 
@@ -49,7 +58,19 @@ pub fn sign(secret_key: SecretKey, message: &[u8]) -> [Hash; NUM_CHAINS] {
         signature[i] = hash_chain(secret, digest[i] as usize);
     }
 
-    signature
+    Signature(signature)
+}
+
+pub fn verify(public_key: &PublicKey, message: &[u8], signature: &Signature) -> bool {
+    let digest = hash(message);
+    let mut chain_tips = [[0u8; HASH_LEN_BYTES]; NUM_CHAINS];
+
+    for i in 0..NUM_CHAINS {
+        let steps = CHAIN_STEPS - digest[i] as usize;
+        chain_tips[i] = hash_chain(signature.0[i], steps);
+    }
+
+    hash(chain_tips.as_flattened()) == public_key.0
 }
 
 fn secret_start(secret_key: &SecretKey, chain_index: usize) -> Hash {
@@ -61,8 +82,8 @@ fn secret_start(secret_key: &SecretKey, chain_index: usize) -> Hash {
         .unwrap()
 }
 
-fn hash_chain(secret: Hash, step_count: usize) -> Hash {
-    let mut value = secret;
+fn hash_chain(start: Hash, step_count: usize) -> Hash {
+    let mut value = start;
 
     for _ in 0..step_count {
         value = hash(&value);
