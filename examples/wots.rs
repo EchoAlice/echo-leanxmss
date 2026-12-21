@@ -22,20 +22,31 @@ pub struct Signature([Hash; NUM_CHAINS]);
 
 fn main() {
     let secret_key = SecretKey { seed: [4u8; 32] };
+    let message = "abc123".as_bytes();
 
-    // 1. WOTS+ key generation
+    // 1. Signer
     let public_key = key_gen(&secret_key);
     println!("WOTS+ Pubkey Generation: {:?} \n", public_key);
 
-    // 2. Sign Message
-    let message = "abc123".as_bytes();
     let signature = sign(secret_key, message);
-    println!("Message to sign: {:?} \n", message);
     println!("{:?} \n", signature);
 
-    // 3. Verify Message
+    // 2. Verifier
     let result = verify(&public_key, message, &signature);
     println!("Verification result: {}", result);
+
+    // 3. Attacker
+    //
+    // Naive WOTS+ (with no checksum) leaves signatures exposed to
+    // corruption.  This function highlights the security vulnerability which
+    // allows an attacker to create fraudulent signatures for *arbitrary*
+    // messages.
+    //
+    // Takes ~ 2^__ hashes to find a fraudulent message.
+    let (forged_message, forged_signature) = existential_forgery(message, &signature);
+
+    let forgery_result = verify(&public_key, &forged_message, &forged_signature);
+    println!("Verification of forged message: {}", forgery_result);
 }
 
 pub fn key_gen(secret_key: &SecretKey) -> PublicKey {
@@ -71,6 +82,32 @@ pub fn verify(public_key: &PublicKey, message: &[u8], signature: &Signature) -> 
     }
 
     hash(chain_tips.as_flattened()) == public_key.0
+}
+
+// WIP.
+pub fn existential_forgery(message: &[u8], signature: &Signature) -> (Vec<u8>, Signature) {
+    let message_digest = hash(message);
+    let mut forged_message = Vec::<u8>::new();
+    let mut forged_signature = Signature([[0u8; HASH_LEN_BYTES]; NUM_CHAINS]);
+    let mut counter: u64 = 0;
+    let mut forgery_found = false;
+
+    while forgery_found == false {
+        forged_message = counter.to_be_bytes().to_vec();
+        let forged_msg_digest = hash(&forged_message);
+
+        for i in 0..NUM_CHAINS {
+            if message_digest[i] > forged_msg_digest[i] {
+                counter += 1;
+                break;
+            } else {
+                let steps = forged_msg_digest[i] as usize - message_digest[i] as usize;
+                forged_signature.0[i] = hash_chain(signature.0[i], steps);
+            }
+        }
+    }
+
+    (forged_message, forged_signature)
 }
 
 fn secret_start(secret_key: &SecretKey, chain_index: usize) -> Hash {
