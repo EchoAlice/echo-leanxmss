@@ -26,10 +26,10 @@ fn main() {
 
     // 1. Signer
     let public_key = key_gen(&secret_key);
-    println!("WOTS+ Pubkey Generation: {:?} \n", public_key);
+    println!("WOTS+ Pubkey Generation: {:?}\n", public_key);
 
     let signature = sign(secret_key, message);
-    println!("{:?} \n", signature);
+    println!("{:?}\n", signature);
 
     // 2. Verifier
     let result = verify(&public_key, message, &signature);
@@ -38,12 +38,11 @@ fn main() {
     // 3. Attacker
     //
     // Naive WOTS+ (with no checksum) leaves signatures exposed to
-    // corruption.  This function highlights the security vulnerability which
-    // allows an attacker to create fraudulent signatures for *arbitrary*
-    // messages.
-    //
-    // Takes ~ 2^__ hashes to find a fraudulent message.
+    // forgery.  This function highlights the security vulnerability which
+    // allows an attacker to create a fraudulent signature for a random
+    // message.
     let (forged_message, forged_signature) = existential_forgery(message, &signature);
+    println!("Forged message: {:?}", forged_message);
 
     let forgery_result = verify(&public_key, &forged_message, &forged_signature);
     println!("Verification of forged message: {}", forgery_result);
@@ -84,30 +83,32 @@ pub fn verify(public_key: &PublicKey, message: &[u8], signature: &Signature) -> 
     hash(chain_tips.as_flattened()) == public_key.0
 }
 
-// WIP.
-pub fn existential_forgery(message: &[u8], signature: &Signature) -> (Vec<u8>, Signature) {
+pub fn existential_forgery(message: &[u8], signature: &Signature) -> ([u8; 8], Signature) {
     let message_digest = hash(message);
-    let mut forged_message = Vec::<u8>::new();
-    let mut forged_signature = Signature([[0u8; HASH_LEN_BYTES]; NUM_CHAINS]);
     let mut counter: u64 = 0;
-    let mut forgery_found = false;
 
-    while forgery_found == false {
-        forged_message = counter.to_be_bytes().to_vec();
+    loop {
+        let forged_message = counter.to_be_bytes();
         let forged_msg_digest = hash(&forged_message);
 
-        for i in 0..NUM_CHAINS {
-            if message_digest[i] > forged_msg_digest[i] {
-                counter += 1;
-                break;
-            } else {
-                let steps = forged_msg_digest[i] as usize - message_digest[i] as usize;
-                forged_signature.0[i] = hash_chain(signature.0[i], steps);
-            }
-        }
-    }
+        let forgery_found = forged_msg_digest
+            .iter()
+            .zip(&message_digest)
+            .all(|(f, m)| f >= m);
 
-    (forged_message, forged_signature)
+        if forgery_found {
+            let mut forged_signature = Signature([[0u8; HASH_LEN_BYTES]; NUM_CHAINS]);
+
+            for i in 0..NUM_CHAINS {
+                let steps = forged_msg_digest[i] - message_digest[i];
+                forged_signature.0[i] = hash_chain(signature.0[i], steps as usize);
+            }
+
+            return (forged_message, forged_signature);
+        }
+
+        counter += 1;
+    }
 }
 
 fn secret_start(secret_key: &SecretKey, chain_index: usize) -> Hash {
