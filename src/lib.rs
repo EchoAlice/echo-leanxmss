@@ -7,6 +7,8 @@
 
 #![no_std]
 
+mod hash;
+
 /// Bytes in a hash value, in the public parameter `P` and in the randomizer `R`.
 pub const N: usize = 20;
 /// Number of WOTS+ chains.
