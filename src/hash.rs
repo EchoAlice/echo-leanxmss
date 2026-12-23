@@ -17,15 +17,34 @@ fn _shake256(_data: &[&[u8]], _out: &mut [u8]) {
     todo!()
 }
 
-fn _address() -> [u8; 22] {
-    todo!()
+/// `typ` = Describes where the hash is called. Next 3 parameters differ
+///         based on the hash site.
+/// `keypair` = which one-time key (0 when hashing merkle nodes)
+/// `word2` = which row within its structure
+/// `word3` = which position within its row
+fn _address(typ: u8, keypair: u32, word2: u32, word3: u32) -> [u8; 22] {
+    let mut address = [0u8; 22];
+
+    // `layer` (byte 0) and `tree` (bytes 1-8) are ported from FIPS 205.
+    // Zeroed within leanXMSS, but kept to match the standard.
+    address[9] = typ;
+    address[10..14].copy_from_slice(&keypair.to_be_bytes());
+    address[14..18].copy_from_slice(&word2.to_be_bytes());
+    address[18..22].copy_from_slice(&word3.to_be_bytes());
+
+    address
 }
 
+/// A tweakable hash limits an attacker's search for a preimage to only pass a
+/// *specific* person's signature at a *specific* position within their tree.
+/// If extra inputs (`p` and `address`) weren't required, an attacker could
+/// search for a preimage across all known signatures simultaneously.
+///
 /// `p` = leanXMSS user's first half of their public key
 /// `address` = states *where* inside the key this hash happens
 /// `x` = underlying data to hash
-fn _th(p: &[u8; 20], address: &[u8; 22], x: &[u8]) -> [u8; N] {
-    *keccak256(&[p, address, x]).first_chunk().expect("N < 32")
+fn _th(p: &[u8; N], address: &[u8; 22], x: &[u8]) -> [u8; N] {
+    *keccak256(&[p, address, x]).first_chunk().expect("N <= 32")
 }
 
 #[cfg(test)]
