@@ -1,20 +1,29 @@
 use crate::N;
 
-use sha3::{Digest, Keccak256};
+use sha3::{
+    Keccak256, Shake256,
+    digest::{ExtendableOutput, FixedOutput, Update},
+};
 
 fn keccak256(data: &[&[u8]]) -> [u8; 32] {
-    let mut hasher = Keccak256::new();
+    let mut hasher = Keccak256::default();
 
     for part in data {
         hasher.update(part);
     }
 
-    hasher.finalize().into()
+    hasher.finalize_fixed().into()
 }
 
-/// For randomness
-fn _shake256(_data: &[&[u8]], _out: &mut [u8]) {
-    todo!()
+/// Creates secret material from a seed
+fn shake256(data: &[&[u8]], out: &mut [u8]) {
+    let mut hasher = Shake256::default();
+
+    for part in data {
+        hasher.update(part);
+    }
+
+    hasher.finalize_xof_into(out);
 }
 
 /// `typ` = Describes where the hash is called. Next 3 parameters differ
@@ -43,8 +52,8 @@ fn _address(typ: u8, keypair: u32, word2: u32, word3: u32) -> [u8; 22] {
 /// `p` = leanXMSS user's first half of their public key
 /// `address` = states *where* inside the key this hash happens
 /// `x` = underlying data to hash
-fn _th(p: &[u8; N], address: &[u8; 22], x: &[u8]) -> [u8; N] {
-    *keccak256(&[p, address, x]).first_chunk().expect("N <= 32")
+fn _th(p: &[u8; N], address: [u8; 22], x: &[u8]) -> [u8; N] {
+    *keccak256(&[p, &address, x]).first_chunk().expect("N <= 32")
 }
 
 #[cfg(test)]
@@ -61,6 +70,14 @@ mod tests {
                 0x5d, 0x85, 0xa4, 0x70,
             ]
         )
+    }
+
+    #[test]
+    fn shake256_empty_input() {
+        let mut out = [0u8; 4];
+        shake256(&[], &mut out);
+
+        assert_eq!(out, [0x46, 0xb9, 0xdd, 0x2b])
     }
 
     #[test]
