@@ -8,6 +8,7 @@
 #![no_std]
 
 mod hash;
+mod wots;
 
 /// Bytes in a hash value, in the public parameter `P` and in the randomizer `R`.
 pub const N: usize = 20;
@@ -23,6 +24,11 @@ pub const H: usize = 32;
 pub const MSG_LEN: usize = 40;
 /// Bytes in a signature: leaf index, randomizer, chain values, authentication path.
 pub const SIG_LEN: usize = 4 + N + V * N + H * N;
+
+// TODO:  APIs to implement
+// keygen
+// sign
+// verify
 
 #[cfg(test)]
 mod tests {

@@ -16,7 +16,7 @@ fn keccak256(data: &[&[u8]]) -> [u8; 32] {
 }
 
 /// Creates secret material from a seed
-fn shake256(data: &[&[u8]], out: &mut [u8]) {
+pub(crate) fn shake256(data: &[&[u8]], out: &mut [u8]) {
     let mut hasher = Shake256::default();
 
     for part in data {
@@ -28,10 +28,16 @@ fn shake256(data: &[&[u8]], out: &mut [u8]) {
 
 /// `typ` = Describes where the hash is called. Next 3 parameters differ
 ///         based on the hash site.
+pub(crate) const CHAIN: u8 = 0;
+pub(crate) const WOTS_PK: u8 = 1;
+pub(crate) const TREE: u8 = 2;
+pub(crate) const WOTS_PRF: u8 = 5;
+pub(crate) const SURROGATE: u8 = 8; // TODO: Do we need this one?
+pub(crate) const KEYS: u8 = 9;
 /// `keypair` = which one-time key (0 when hashing merkle nodes)
 /// `word2` = which row within its structure
 /// `word3` = which position within its row
-fn _address(typ: u8, keypair: u32, word2: u32, word3: u32) -> [u8; 22] {
+pub(crate) fn address(typ: u8, keypair: u32, word2: u32, word3: u32) -> [u8; 22] {
     let mut address = [0u8; 22];
 
     // `layer` (byte 0) and `tree` (bytes 1-8) are ported from FIPS 205.
@@ -52,7 +58,7 @@ fn _address(typ: u8, keypair: u32, word2: u32, word3: u32) -> [u8; 22] {
 /// `p` = leanXMSS user's first half of their public key
 /// `address` = states *where* inside the key this hash happens
 /// `x` = underlying data to hash
-fn _th(p: &[u8; N], address: [u8; 22], x: &[u8]) -> [u8; N] {
+pub(crate) fn th(p: &[u8; N], address: [u8; 22], x: &[u8]) -> [u8; N] {
     *keccak256(&[p, &address, x]).first_chunk().expect("N <= 32")
 }
 
