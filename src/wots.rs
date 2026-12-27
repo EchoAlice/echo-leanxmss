@@ -1,4 +1,4 @@
-use crate::hash::{WOTS_PRF, address, shake256, th};
+use crate::hash::{CHAIN, WOTS_PRF, address, shake256, th};
 use crate::{N, V};
 
 // Who calls WOTS+? LeanXMSS's...
@@ -19,8 +19,15 @@ fn secrets(p: &[u8; N], s: &[u8; 32], e: u32) -> [[u8; N]; V] {
     secrets
 }
 
-fn chain() {
-    todo!()
+// p = public parameter, e = leaf index aka epoch, i = chain number (0-79)
+fn chain(p: &[u8; N], e: u32, i: u32, mut value: [u8; N], start: u32, stop: u32) -> [u8; N] {
+    for j in start..stop {
+        let address = address(CHAIN, e, i, j);
+
+        value = th(p, address, &value);
+    }
+
+    value
 }
 
 fn compress() {

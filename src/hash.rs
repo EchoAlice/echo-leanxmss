@@ -26,14 +26,15 @@ pub(crate) fn shake256(data: &[&[u8]], out: &mut [u8]) {
     hasher.finalize_xof_into(out);
 }
 
-/// `typ` = Describes where the hash is called. Next 3 parameters differ
-///         based on the hash site.
+// Address types: 0, 1, 2, and 5 are FIPS 205's. 9 is leanXMSS's.
 pub(crate) const CHAIN: u8 = 0;
 pub(crate) const WOTS_PK: u8 = 1;
 pub(crate) const TREE: u8 = 2;
 pub(crate) const WOTS_PRF: u8 = 5;
-pub(crate) const SURROGATE: u8 = 8; // TODO: Do we need this one?
 pub(crate) const KEYS: u8 = 9;
+
+/// `typ` = Describes where the hash is called. Next 3 parameters differ
+///         based on the hash site.
 /// `keypair` = which one-time key (0 when hashing merkle nodes)
 /// `word2` = which row within its structure
 /// `word3` = which position within its row
