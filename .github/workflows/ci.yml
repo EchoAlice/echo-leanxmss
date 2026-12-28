@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+          targets: thumbv7em-none-eabi
+
+      - name: Format
+        run: cargo fmt --check
+
+      # Library only: the toy example keeps a needless_range_loop lint on purpose.
+      # dead_code is allowed until verify is public and calls everything (M6).
+      - name: Clippy
+        run: cargo clippy --lib -- -D warnings -A dead_code
+
+      - name: Test
+        run: cargo test
+
+      # Tests always build with std, so this is what proves the crate is no_std.
+      - name: Build for a 32-bit chip with no OS
+        run: cargo build --lib --target thumbv7em-none-eabi
