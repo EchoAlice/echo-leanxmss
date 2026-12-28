@@ -1,12 +1,5 @@
-use crate::hash::{CHAIN, WOTS_PRF, address, shake256, th};
-use crate::{N, V};
-
-// Who calls WOTS+? LeanXMSS's...
-// keygen - creates leaves
-// sign - walks from secrets to message height
-// verify - walks from message height to leaf, and up the tree
-
-// BUILDING BLOCKS
+use crate::hash::{CHAIN, WOTS_PK, WOTS_PRF, address, shake256, th};
+use crate::{N, V, W};
 
 // p = public parameter, s = secret seed, e = leaf index aka epoch
 fn secrets(p: &[u8; N], s: &[u8; 32], e: u32) -> [[u8; N]; V] {
@@ -20,9 +13,9 @@ fn secrets(p: &[u8; N], s: &[u8; 32], e: u32) -> [[u8; N]; V] {
 }
 
 // p = public parameter, e = leaf index aka epoch, i = chain number (0-79)
-fn chain(p: &[u8; N], e: u32, i: u32, mut value: [u8; N], start: u32, stop: u32) -> [u8; N] {
+fn chain(p: &[u8; N], e: u32, i: usize, mut value: [u8; N], start: usize, stop: usize) -> [u8; N] {
     for j in start..stop {
-        let address = address(CHAIN, e, i, j);
+        let address = address(CHAIN, e, i as u32, j as u32);
 
         value = th(p, address, &value);
     }
@@ -30,8 +23,17 @@ fn chain(p: &[u8; N], e: u32, i: u32, mut value: [u8; N], start: u32, stop: u32)
     value
 }
 
-fn compress() {
-    todo!()
+fn wots_pk(p: &[u8; N], s: &[u8; 32], e: u32) -> [u8; N] {
+    let secrets = secrets(p, s, e);
+    let mut ends = [[0u8; N]; V];
+
+    for (i, secret) in secrets.into_iter().enumerate() {
+        ends[i] = chain(p, e, i, secret, 0, W - 1);
+    }
+
+    th(p, address(WOTS_PK, e, 0, 0), ends.as_flattened())
 }
 
-// OPERATIONS (TODO)
+fn wots_pk_from_sig() -> Option<[u8; N]> {
+    todo!()
+}
