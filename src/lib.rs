@@ -10,7 +10,7 @@
 mod hash;
 mod wots;
 
-/// Bytes in a hash value, in the public parameter `P` and in the randomizer `R`.
+/// Bytes in a hash value, the public parameter `P` and the randomizer `R`.
 pub const N: usize = 20;
 /// Number of WOTS+ chains.
 pub const V: usize = 80;
@@ -24,11 +24,19 @@ pub const H: usize = 32;
 pub const MSG_LEN: usize = 40;
 /// Bytes in a signature: leaf index, randomizer, chain values, authentication path.
 pub const SIG_LEN: usize = 4 + N + V * N + H * N;
+/// FIPS 205's message framing: `0x00 ‖ len(CONTEXT) ‖ CONTEXT`.
+pub(crate) const FRAME: [u8; 20] = *b"\x00\x12leanXMSS:h32w4T160";
 
 // TODO:  leanXMSS APIs to implement
-// keygen
-// sign
-// verify
+pub fn keygen() {
+    todo!()
+}
+pub fn sign() {
+    todo!()
+}
+pub fn verify() {
+    todo!()
+}
 
 #[cfg(test)]
 mod tests {

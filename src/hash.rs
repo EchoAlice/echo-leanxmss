@@ -5,7 +5,7 @@ use sha3::{
     digest::{ExtendableOutput, FixedOutput, Update},
 };
 
-fn keccak256(data: &[&[u8]]) -> [u8; 32] {
+pub(crate) fn keccak256(data: &[&[u8]]) -> [u8; 32] {
     let mut hasher = Keccak256::default();
 
     for part in data {
@@ -57,7 +57,8 @@ pub(crate) fn address(typ: u8, keypair: u32, word2: u32, word3: u32) -> [u8; 22]
 /// search for a preimage across all known signatures simultaneously.
 ///
 /// `p` = leanXMSS user's first half of their public key
-/// `address` = states *where* inside the key this hash happens
+/// `address` = states *where* inside the key this hash happens (a chain step,
+///             a leaf compression, or a tree node).
 /// `x` = underlying data to hash
 pub(crate) fn th(p: &[u8; N], address: [u8; 22], x: &[u8]) -> [u8; N] {
     *keccak256(&[p, &address, x]).first_chunk().expect("N <= 32")
