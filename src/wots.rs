@@ -40,11 +40,19 @@ fn wots_pk(p: &[u8; N], s: &[u8; 32], e: u32) -> [u8; N] {
 /// (ii) leaf position to keep an attacker from guessing alternative messages
 /// for (i) all signatures throughout the network, or (ii) all one-time
 /// signatures associated with an individual's public key, simultaneously.
-fn digits(p: &[u8; N], root: &[u8; N], e: u32, m: &[u8; MSG_LEN], r: &[u8; N]) -> [u8; N] {
-    // TODO: extract the 80 digits from the digest's first 20 bytes, then drop the `_`.
-    let _digest = keccak256(&[r, p, root, &FRAME, m, &e.to_be_bytes()]);
+fn digits(p: &[u8; N], root: &[u8; N], e: u32, m: &[u8; MSG_LEN], r: &[u8; N]) -> [usize; V] {
+    let mut digits = [0usize; V];
+    let digest = keccak256(&[r, p, root, &FRAME, m, &e.to_be_bytes()]);
 
-    todo!()
+    // 20 bytes gives us 80 digits. For each digest byte, grab its 4 digits.
+    for i in 0..N {
+        let byte = digest[i];
+        for j in 0..4 {
+            digits[4 * i + j] = ((byte >> (6 - 2 * j)) & 3) as usize;
+        }
+    }
+
+    digits
 }
 
 fn wots_pk_from_sig() -> Option<[u8; N]> {
