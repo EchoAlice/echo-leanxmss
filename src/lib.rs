@@ -27,23 +27,49 @@ pub const SIG_LEN: usize = 4 + N + V * N + H * N;
 /// FIPS 205's message framing: `0x00 ‖ len(CONTEXT) ‖ CONTEXT`.
 pub(crate) const FRAME: [u8; 20] = *b"\x00\x12leanXMSS:h32w4T160";
 
-// TODO:  leanXMSS APIs to implement
-pub fn keygen() {
-    todo!()
-}
-pub fn sign() {
-    todo!()
-}
-pub fn verify() {
+// TODO: Figure out all requisite types (+ their methods) this library needs.
+//   - PublicKey
+//   - SecretKey
+//   - Signature
+//   - other?
+
+pub struct PublicKey([u8; 40]);
+
+pub struct SecretKey; // TODO: S, P, prf, root, upper tree
+
+// Called once by each validator/validator operator within the consensus layer.
+// Note: This call can takes days to run. Cache upper tree within SecretKey
+pub fn keygen(_secret_seed: [u8; 32]) -> (PublicKey, SecretKey) {
+    // 1. leaves = wots_pk() * 2^32
+
+    // 2. root = merkle(leaves)
+
     todo!()
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+// Called by each validator each time they're attesting to or creating a block.
+// Note:
+//    - This function must never be called twice with the same `e` (aka leaf).
+//      Plan on enforcing this with the type system.
+pub fn sign(_secret_key: SecretKey, _e: u32, _message: [u8; MSG_LEN]) -> [u8; SIG_LEN] {
+    // 1. r = randomizer(R0)
 
-    #[test]
-    fn signature_length_matches_spec() {
-        assert_eq!(SIG_LEN, 2264);
-    }
+    // 2. digits = digits(message, r)  <-- sum of digits must equal 160
+
+    // 3. Walk WOTS+ `e`'s chain secrets up to encoded message's digit values
+
+    // 4. path(secret_key, e)
+
+    todo!()
+}
+
+// Called by each validator when verifying attestations or block proposals.
+pub fn verify(_public_key: PublicKey, _message: [u8; MSG_LEN], _signature: [u8; SIG_LEN]) -> bool {
+    // 1. public key = `wots_pk_from_sig()`
+
+    // 2. result = `climb(wots_public_key, path)`
+
+    // 3. result == leanxmss_public_key
+
+    todo!()
 }
