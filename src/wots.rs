@@ -1,5 +1,5 @@
 use crate::hash::{CHAIN, WOTS_PK, WOTS_PRF, address, keccak256, shake256, th};
-use crate::{FRAME, MSG_LEN, N, SIG_LEN, V, W};
+use crate::{FRAME, MSG_LEN, N, Signature, V, W};
 
 // p = public parameter, s = secret seed, e = leaf index aka epoch
 fn secrets(p: &[u8; N], s: &[u8; 32], e: u32) -> [[u8; N]; V] {
@@ -55,13 +55,13 @@ fn digits(p: &[u8; N], root: &[u8; N], e: u32, m: &[u8; MSG_LEN], r: &[u8; N]) -
     digits
 }
 
-// Note: the verifier will already have the message and signer's public key by
-//       the time this function is called.
-//
-// `signature` contains: e, R, 80 chain values, and the authentication path
-// TODO: add remaining parameters.
-fn wots_pk_from_sig(_signature: &[u8; SIG_LEN]) -> Option<[u8; N]> {
-    // TODO: Verify that the digits within a message == Target sum
+pub(crate) fn wots_pk_from_sig(
+    _p: &[u8; N],
+    _root: &[u8; N],
+    _sig: &Signature,
+    _m: &[u8; MSG_LEN],
+) -> Option<[u8; N]> {
+    // TODO: Recompute the digits from the message. Verify they sum to 160
 
     todo!()
 }

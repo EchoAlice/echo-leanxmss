@@ -8,7 +8,11 @@
 #![no_std]
 
 mod hash;
+mod tree;
 mod wots;
+
+use crate::tree::climb;
+use crate::wots::wots_pk_from_sig;
 
 /// Bytes in a hash value, the public parameter `P` and the randomizer `R`.
 pub const N: usize = 20;
@@ -27,18 +31,37 @@ pub const SIG_LEN: usize = 4 + N + V * N + H * N;
 /// FIPS 205's message framing: `0x00 ‖ len(CONTEXT) ‖ CONTEXT`.
 pub(crate) const FRAME: [u8; 20] = *b"\x00\x12leanXMSS:h32w4T160";
 
-// TODO: Figure out all requisite types (+ their methods) this library needs.
-//   - PublicKey
-//   - SecretKey
-//   - Signature
-//   - other?
+pub struct PublicKey {
+    p: [u8; N],
+    root: [u8; N],
+}
 
-pub struct PublicKey([u8; 40]);
+impl PublicKey {
+    pub fn from_bytes(_bytes: [u8; 40]) {
+        todo!()
+    }
+}
 
-pub struct SecretKey; // TODO: S, P, prf, root, upper tree
+// TODO: S, P, prf, root, upper tree
+// Cache upper tree within SecretKey so the entire tree doesn't have to be
+// recomputed every time a user signs a message.
+pub struct SecretKey;
 
-// Called once by each validator/validator operator within the consensus layer.
-// Note: This call can takes days to run. Cache upper tree within SecretKey
+pub struct Signature {
+    e: u32,
+    r: [u8; N],
+    values: [[u8; N]; V],
+    path: [[u8; N]; H],
+}
+
+impl Signature {
+    pub fn from_bytes(_bytes: [u8; SIG_LEN]) {
+        todo!()
+    }
+}
+
+// Called once by each validator within the consensus layer.
+// Note: This call can takes days to run.
 pub fn keygen(_secret_seed: [u8; 32]) -> (PublicKey, SecretKey) {
     // 1. leaves = wots_pk() * 2^32
 
@@ -51,7 +74,7 @@ pub fn keygen(_secret_seed: [u8; 32]) -> (PublicKey, SecretKey) {
 // Note:
 //    - This function must never be called twice with the same `e` (aka leaf).
 //      Plan on enforcing this with the type system.
-pub fn sign(_secret_key: SecretKey, _e: u32, _message: [u8; MSG_LEN]) -> [u8; SIG_LEN] {
+pub fn sign(_sk: SecretKey, _e: u32, _m: [u8; MSG_LEN]) -> [u8; SIG_LEN] {
     // 1. r = randomizer(R0)
 
     // 2. digits = digits(message, r)  <-- sum of digits must equal 160
@@ -63,13 +86,17 @@ pub fn sign(_secret_key: SecretKey, _e: u32, _message: [u8; MSG_LEN]) -> [u8; SI
     todo!()
 }
 
-// Called by each validator when verifying attestations or block proposals.
-pub fn verify(_public_key: PublicKey, _message: [u8; MSG_LEN], _signature: [u8; SIG_LEN]) -> bool {
-    // 1. public key = `wots_pk_from_sig()`
+// Called by each validator when verifying an attestation or block proposal.
+pub fn verify(pk: &PublicKey, m: &[u8; MSG_LEN], sig: &Signature) -> bool {
+    let Some(leaf) = wots_pk_from_sig(&pk.p, &pk.root, sig, m) else {
+        return false;
+    };
 
-    // 2. result = `climb(wots_public_key, path)`
+    let top = climb(&pk.p, &leaf, sig.e, &sig.path);
 
-    // 3. result == leanxmss_public_key
+    top == pk.root
+}
 
+fn randomizer() {
     todo!()
 }
