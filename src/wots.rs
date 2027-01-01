@@ -76,32 +76,3 @@ pub(crate) fn wots_pk_from_sig(
 
     Some(th(p, address(WOTS_PK, e, 0, 0), ends.as_flattened()))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "TODO"]
-    fn round_trip() {
-        // Known inputs to use, so a message's digits will sum to 160:
-        // p: bytes 1, 2, 3, ... 20
-        // s: 32 zero bytes
-        // e: 7
-        // root: 20 bytes of 0xAA (any bytes would work for a WOTS-level test)
-        // m: bytes 0, 1, ... 39
-        // r: 18 zero bytes, then 0x44, 0xEC
-
-        todo!()
-    }
-
-    #[test]
-    #[ignore = "TODO"]
-    fn wots_pk_known_answer() {
-        todo!()
-    }
-
-    #[test]
-    #[ignore = "TODO"]
-    fn digits_known_answer() {
-        todo!()
-    }
-}
