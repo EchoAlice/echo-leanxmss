@@ -33,6 +33,9 @@ pub(crate) const TREE: u8 = 2;
 pub(crate) const WOTS_PRF: u8 = 5;
 pub(crate) const KEYS: u8 = 9;
 
+/// Names the exact spot in the key where a hash happens, so a hash attacked
+/// at one spot is useless at any other.  Used as input to `th`.
+///
 /// `typ` = Describes where the hash is called. Next 3 parameters differ
 ///         based on the hash site.
 /// `keypair` = which one-time key (0 when hashing merkle nodes)
