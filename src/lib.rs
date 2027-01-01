@@ -88,7 +88,7 @@ pub fn sign(_sk: SecretKey, _e: u32, _m: [u8; MSG_LEN]) -> [u8; SIG_LEN] {
 
 // Called by each validator when verifying an attestation or block proposal.
 pub fn verify(pk: &PublicKey, m: &[u8; MSG_LEN], sig: &Signature) -> bool {
-    let Some(leaf) = wots_pk_from_sig(&pk.p, &pk.root, sig, m) else {
+    let Some(leaf) = wots_pk_from_sig(&pk.p, &pk.root, sig.e, m, &sig.r, &sig.values) else {
         return false;
     };
 
